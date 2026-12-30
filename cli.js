@@ -41,7 +41,7 @@ async function record() {
 
 const run = {
   async check() {
-    const files = args.length ? args.map((path) => ({ path, text: readFileSync(path, 'utf8') })) : rulebooks(homes());
+    const files = args.length ? args.map((path) => ({ path, text: readFileSync(path, 'utf8') })) : rulebooks(homes(), process.cwd(), true);
     const rec = await record();
     let n = 0;
     for (const f of files) {
@@ -96,7 +96,7 @@ const run = {
       // The first time, the old file stays beside the new one.
       if (existsSync(file) && same(others, conf.hooks)) copyFileSync(file, `${file}.before-says-who`);
       conf.hooks = others;
-      for (const [event, matcher] of events) (conf.hooks[event] ??= []).push({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command: `"${process.execPath}" "${HOOK}"`, timeout: 10 }] });
+      for (const [event, matcher] of events) (conf.hooks[event] ??= []).push({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command: `"${process.execPath}" "${HOOK}"`, timeout: 30 }] });
       save(file, conf);
       console.log(`On in ${short(file)}`);
     }

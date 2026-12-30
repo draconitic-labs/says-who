@@ -50,7 +50,7 @@ This adds hooks to `~/.claude/settings.json`, and to `~/.codex/hooks.json` if yo
 
 From your next session:
 
-- **Rules and memory.** An agent can't write "the user wants…" into a file that outlives the session unless it quotes what you typed. It gets your nearest words back, so it can quote those or call the rule its own.
+- **Rules and memory.** An agent can't write "the user wants…" into a rule, memory or brief file unless it quotes what you typed. It gets your nearest words back, so it can quote those or call the rule its own.
 - **Briefs.** When an agent briefs another one in your name without your words, the brief arrives with a note naming those lines. The rest of it is untouched.
 - **What still holds.** Every new session and helper starts with the words you or an agent kept, and where and until when they hold.
 
@@ -82,7 +82,7 @@ Claude Code deletes its logs after 30 days unless you change that. The record ke
 
 - Limits that don't claim to be yours. "Never use paid tools" on its own is just an instruction.
 - Names. It looks for "the user" and "the owner", not "Sam".
-- Files written by a script that a shell command starts.
+- Files written by a script, rather than by the agent's own tools or a plain `cat >` or `echo >>`.
 - Briefs in Codex, which encrypts the messages between its agents. Files are checked there as usual.
 - Wording in languages other than English.
 

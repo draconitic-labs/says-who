@@ -2,9 +2,9 @@
 // Runs beside the agent. Keeps the record of what was typed, hands the kept words to every new session
 // and helper, and checks what agents write in somebody's name.
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { homes, rulebooks } from './lib/find.js';
-import { target } from './lib/read.js';
 import { catchUp, day, kept, line, said } from './lib/store.js';
 import { check, flat, nearest } from './lib/words.js';
 
@@ -18,7 +18,7 @@ const old = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
 // Lines that speak for somebody without their words. Reads the log again before saying so.
 async function unfounded(text, e, path = '') {
   const opts = { path, writing: true };
-  const books = () => rulebooks(homes(), e.cwd).filter((f) => f.path !== path && !/[\\/]memory[\\/]/.test(f.path)).map((f) => ({ text: f.text, file: f.path }));
+  const books = () => rulebooks(homes(), e.cwd).filter((f) => f.path !== path).map((f) => ({ text: f.text, file: f.path }));
   if (!check(text, [], opts).length) return [];
   await catchUp(e.transcript_path);
   const record = said();
@@ -31,14 +31,24 @@ const describe = (found) => found.slice(0, 6).map(({ text, under, quoted: [q], n
   near && `  Perhaps this, from ${day(near.said.t)}: “${cut(near.text)}”`,
 ].filter(Boolean).join('\n')).join('\n') + (found.length > 6 ? `\n- and ${found.length - 6} more` : '');
 
-// What a write would leave in the file, and what was there before.
-function outcome(name, i, path) {
-  if (name === 'apply_patch' || name === 'Bash') {
-    const cmd = i.command || i.input || '', patch = /^\*\*\* /m.test(cmd);
-    return { before: old(path), after: patch ? cmd.split('\n').filter((l) => l.startsWith('+')).map((l) => l.slice(1)).join('\n') : cmd };
+// The files a tool call writes, each with what it held and what it would hold.
+function* writes(name, i, cwd) {
+  const file = (path, after) => { const at = resolve(cwd, path); return { path, at, before: old(at), after }; };
+  const cmd = i.command || i.input || '';
+  if (name === 'apply_patch' || /^\s*(?:apply_patch\b[^\n]*\n)?\*\*\* Begin Patch/.test(cmd)) {
+    for (const [, path, body] of cmd.matchAll(/^\*\*\* (?:Add|Update) File: (.+)\n((?:(?!\*\*\* ).*(?:\n|$))*)/gm)) yield file(path.trim(), body.split('\n').filter((l) => l[0] === '+').map((l) => l.slice(1)).join('\n'));
+  } else if (name === 'Bash') {
+    const found = [];
+    // Text handed straight to a file: cat > FILE <<EOF, tee FILE <<EOF, echo "..." >> FILE.
+    const to = (line) => line.match(/(?:>>?|\btee(?: -a)?)\s*["']?([^\s"'<>|;&)]+)/)?.[1];
+    const rest = cmd.replace(/^(.*<<[-~]?\s*["']?(\w+)["']?.*)\n([\s\S]*?)\n\s*\2\s*$/gm, (_, line, tag, body) => (to(line) && found.push([to(line), body]), ''));
+    for (const line of rest.split('\n')) if (/^\s*(?:echo|printf)\b/.test(line) && to(line)) found.push([to(line), line.replace(/^\s*(?:echo|printf)\s+(?:-\w+\s+)?["']?|["']?\s*>>?.*$/g, '')]);
+    for (const [path, body] of found) yield file(path.replace(/^~(?=[\\/])/, homedir()), body);
+  } else if (i.file_path) {
+    const edits = i.edits || (i.old_string === undefined ? [] : [i]), f = file(i.file_path);
+    f.after = i.content ?? edits.reduce((s, x) => (x.replace_all ? s.replaceAll(x.old_string, () => x.new_string) : s.replace(x.old_string, () => x.new_string)), f.before);
+    yield f;
   }
-  const before = old(path), edits = i.edits || (i.old_string === undefined ? [] : [i]);
-  return { before, after: i.content ?? edits.reduce((s, x) => (x.replace_all ? s.replaceAll(x.old_string, () => x.new_string) : s.replace(x.old_string, () => x.new_string)), before) };
 }
 
 const start = (e) => {
@@ -56,11 +66,11 @@ const on = {
   async PreToolUse(e) {
     const i = e.tool_input || {}, name = e.tool_name;
     if (WRITES.test(name)) {
-      const path = i.file_path || target(i.command || i.input);
-      if (!LASTING.test(path || '')) return;
-      const at = resolve(e.cwd || '.', path), { before, after } = outcome(name, i, at);
-      const found = (await unfounded(after, e, at)).filter((f) => !flat(before).includes(flat(f.text)));
-      if (found.length) reply('PreToolUse', { permissionDecision: 'deny', permissionDecisionReason: `${path} outlives this session, and ${found.length === 1 ? 'a line in it speaks' : `${found.length} lines in it speak`} for the user without their words:\n${describe(found)}\nQuote what they typed, with its date and what it was about, or write it as your own choice.` });
+      for (const { path, at, before, after } of writes(name, i, e.cwd || '.')) {
+        if (!LASTING.test(path)) continue;
+        const found = (await unfounded(after, e, at)).filter((f) => !flat(before).includes(flat(f.text)));
+        if (found.length) return reply('PreToolUse', { permissionDecision: 'deny', permissionDecisionReason: `${path} outlives this session, and ${found.length === 1 ? 'a line in it speaks' : `${found.length} lines in it speak`} for the user without their words:\n${describe(found)}\nQuote what they typed, with its date and what it was about, or write it as your own choice.` });
+      }
     } else if (BRIEFS.test(name)) {
       const field = ['prompt', 'message'].find((k) => typeof i[k] === 'string'), found = field ? await unfounded(i[field], e) : [];
       if (found.length) reply('PreToolUse', {

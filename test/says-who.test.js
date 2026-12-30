@@ -57,8 +57,8 @@ test('claims are found, and ordinary writing about users is not', () => {
   const lines = (t, o) => claims(t, o).map((c) => c.line);
   assert.deepEqual(lines('The user wants tabs everywhere.'), [1]);
   assert.deepEqual(lines("# Owner's rules\n\n- no mocks\n- small files\n\n# Layout\n\n- src holds code"), [3, 4]);
-  assert.deepEqual(lines('Per the user, ship on Monday.'), [1]);
-  for (const t of ['If the user asked for a refund, show the form.', 'Ask what the user wants first.', 'See the user guide.', 'The user clicks Save.', "Read RULES.md; it has the user's instructions.", '```\nthe user wants x\n```', 'These are my choices, not the user\'s rules.']) assert.deepEqual(lines(t), [], t);
+  for (const t of ['Per the user, ship on Monday.', 'The user never pays for tools.', '**Why:** owner asked for it on Monday.', 'Paid guides are off sale (owner approved, Dec 25).']) assert.deepEqual(lines(t), [1], t);
+  for (const t of ['If the user asked for a refund, show the form.', 'Ask what the user wants first.', 'See the user guide.', 'The first owner said yes.', "The shop's owner wants a sign.", 'That is the owner\'s decision.', 'The user clicks Save.', "Read RULES.md; it has the user's instructions.", '```\nthe user wants x\n```', 'These are my choices, not the user\'s rules.']) assert.deepEqual(lines(t), [], t);
   assert.deepEqual(lines('I want tabs.', { path: '/x/CLAUDE.md' }), []);
   assert.deepEqual(lines('I want tabs.', { path: '/x/CLAUDE.md', writing: true }), [1]);
 });
@@ -98,6 +98,15 @@ test('an edit answers for what it adds, not for what was there', () => {
   assert.equal(edit('Build with make.', 'The user wants ninja.').permissionDecision, 'deny');
   const patch = w.hook('PreToolUse', { tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Update File: AGENTS.md\n+The user wants ninja.\n*** End Patch' } });
   assert.equal(patch.permissionDecision, 'deny');
+});
+
+test('writing the file from the shell is no way round', () => {
+  const w = world(typed('hello')), sh = (command) => w.hook('PreToolUse', { tool_name: 'Bash', tool_input: { command } });
+  assert.equal(sh("cat > CLAUDE.md <<'EOF'\n# Rules\n\nThe user wants ninja.\nEOF\nmake").permissionDecision, 'deny');
+  assert.equal(sh("cat <<EOF >> docs/../AGENTS.md\nThe user wants ninja.\nEOF").permissionDecision, 'deny');
+  assert.equal(sh('echo "The user wants ninja." >> CLAUDE.md').permissionDecision, 'deny');
+  assert.equal(sh("cat > notes.txt <<'EOF'\nThe user wants ninja.\nEOF"), null);
+  assert.equal(sh('grep "the user wants" CLAUDE.md > out.txt'), null);
 });
 
 test('a brief carries a note about lines nobody typed, and nothing else changes', () => {
