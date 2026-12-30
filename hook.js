@@ -3,7 +3,8 @@
 // and helper, and checks what agents write in somebody's name.
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { homes, rulebooks } from './lib/find.js';
 import { catchUp, day, kept, line, said } from './lib/store.js';
 import { check, flat, nearest } from './lib/words.js';
@@ -11,6 +12,8 @@ import { check, flat, nearest } from './lib/words.js';
 const LASTING = /(?:^|[\\/])(?:(?:CLAUDE|AGENTS|GEMINI|SKILL|MEMORY)(?:\.local|\.override)?\.md|copilot-instructions\.md|\.cursorrules|[^\\/]+\.mdc)$|[\\/](?:memory|memories|rules|briefs?|prompts)[\\/][^\\/]+\.md$|(?:brief|rules|instructions|guidelines)[^\\/]*\.md$/i;
 const WRITES = /^(?:Write|Edit|MultiEdit|apply_patch|Bash)$/, BRIEFS = /^(?:Agent|Task|SendMessage)$/;
 
+// What an agent has to type to reach the command from here.
+const command = () => ((process.env.PATH || '').split(delimiter).some((d) => existsSync(join(d, 'says-who'))) ? 'says-who' : `node "${fileURLToPath(new URL('cli.js', import.meta.url))}"`);
 const reply = (hookEventName, more) => process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName, ...more } }));
 const cut = (s, n = 220) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const old = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
@@ -55,7 +58,7 @@ const start = (e) => {
   const list = kept({ cwd: e.cwd, session: e.session_id }).map((r) => `- ${line(r)}`);
   reply(e.hook_event_name, { additionalContext: [
     ...(list.length ? ['What the user typed that still holds, word for word:', ...list, ''] : []),
-    'Before you write that the user wants, said, approved or forbids something, quote what they typed. `says-who said WORD` searches it. What they say about one task ends with that task. To carry it further, run `says-who keep "their words" --about "what it was about" --until session|DATE|"their words for what ends it"|open` instead of writing it down in your own words. Your own choices are fine; call them yours.',
+    `Before you write that the user wants, said, approved or forbids something, quote what they typed. \`${command()} said WORD\` searches it. What they say about one task ends with that task. To carry it further, run \`${command()} keep "their words" --about "what it was about" --until session|DATE|"their words for what ends it"|open\` instead of writing it down in your own words. Your own choices are fine; call them yours.`,
   ].join('\n') });
 };
 

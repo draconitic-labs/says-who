@@ -21,7 +21,7 @@ const wipe = () => process.stderr.isTTY && process.stderr.write('\r\x1b[K');
 
 const HELP = `says-who                       lines in your instruction files that speak for you without your words
 says-who check FILE...         the same for these files
-says-who trail "some phrase"   where a phrase started and everywhere it went (--since 2027-01-01)
+says-who trail "some phrase"   where a phrase started and everywhere it went (--since YYYY-MM-DD)
 says-who said WORD...          what you typed that has these words
 
 says-who on                    record what you type, and check what agents write in your name

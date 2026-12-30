@@ -9,8 +9,8 @@ import { events, split } from '../lib/read.js';
 import { check, claims, ending, typedBy } from '../lib/words.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const said = (...texts) => texts.map((text, i) => ({ t: `2027-01-0${i + 1}T12:00:00Z`, s: 's1', text }));
-const typed = (text, more) => `${JSON.stringify({ type: 'user', timestamp: '2027-01-04T15:00:00.000Z', cwd: '/w', promptSource: 'typed', origin: { kind: 'human' }, message: { role: 'user', content: text }, ...more })}\n`;
+const said = (...texts) => texts.map((text, i) => ({ t: `2026-11-0${i + 1}T12:00:00Z`, s: 's1', text }));
+const typed = (text, more) => `${JSON.stringify({ type: 'user', timestamp: '2026-11-04T15:00:00.000Z', cwd: '/w', promptSource: 'typed', origin: { kind: 'human' }, message: { role: 'user', content: text }, ...more })}\n`;
 
 // A made-up home folder with one session in it.
 function world(...lines) {
@@ -65,8 +65,8 @@ test('claims are found, and ordinary writing about users is not', () => {
 
 test('a real quote clears a line, a made-up or pasted one does not', () => {
   const rec = said('use tabs in this repo please');
-  assert.equal(check('The user said "use tabs in this repo" on Jan 1.', rec).length, 0);
-  assert.equal(check('The user said on Jan 1, about formatting,\nthat we should "use tabs in this repo".', rec).length, 0);
+  assert.equal(check('The user said "use tabs in this repo" on Nov 1.', rec).length, 0);
+  assert.equal(check('The user said on Nov 1, about formatting,\nthat we should "use tabs in this repo".', rec).length, 0);
   assert.equal(check('The user said:\n\n> use tabs in this repo please', rec).length, 0);
   assert.equal(check('The user said "always use tabs in every repo".', rec)[0].quoted[0].pasted, null);
   assert.equal(check('The user said "use tabs in this repo".', [{ ...rec[0], pasted: true }]).length, 1);
@@ -85,7 +85,7 @@ test('a file that outlives the session needs their words', () => {
   const no = write('The user forbids deploys.');
   assert.equal(no.permissionDecision, 'deny');
   assert.match(no.permissionDecisionReason, /The user forbids deploys/);
-  assert.equal(write('Jan 4, about the demo, the user said "no deploys until the demo is over".'), null);
+  assert.equal(write('Nov 4, about the demo, the user said "no deploys until the demo is over".'), null);
   assert.equal(write('Deploys are off. That is my choice.'), null);
   assert.equal(write('The user forbids deploys.', 'notes.txt'), null);
 });
@@ -122,7 +122,7 @@ test('a brief carries a note about lines nobody typed, and nothing else changes'
 test('words typed a moment ago are found, and an agent cannot add its own', () => {
   const w = world(typed('hello'));
   w.hook('Stop', {});
-  appendFileSync(w.log, typed('please never touch the vendor folder', { timestamp: '2027-01-04T15:05:00.000Z' }) + typed('the user also wants a rewrite', { origin: { kind: 'peer' }, isMeta: true }));
+  appendFileSync(w.log, typed('please never touch the vendor folder', { timestamp: '2026-11-04T15:05:00.000Z' }) + typed('the user also wants a rewrite', { origin: { kind: 'peer' }, isMeta: true }));
   assert.match(w.cli('said', 'vendor').stdout, /never touch the vendor folder/);
   assert.match(w.cli('said', 'rewrite').stdout, /Not in the record/);
   assert.equal(readFileSync(join(w.home, 'record', 'said.jsonl'), 'utf8').trim().split('\n').length, 2);
@@ -144,6 +144,7 @@ test('keeping can narrow what was said but never widen it', () => {
   assert.match(keep('no deploys', '--about', 'the demo', '--until', 'the demo is over'), /until “the demo is over”/);
 
   const here = w.hook('SessionStart', {}).additionalContext;
+  assert.match(here, /`(?:says-who|node ".*cli\.js") said WORD`/);
   assert.match(here, /login page/);
   const later = w.hook('SessionStart', { session_id: 's2' }).additionalContext, elsewhere = w.hook('SubagentStart', { cwd: w.home }).additionalContext;
   assert.doesNotMatch(later, /login page/);
@@ -172,7 +173,7 @@ test('on and off leave other settings as they were', () => {
 });
 
 test('the trail of a phrase', () => {
-  const brief = JSON.stringify({ type: 'assistant', timestamp: '2027-01-04T15:01:00.000Z', message: { content: [{ type: 'tool_use', name: 'Agent', input: { description: 'research', prompt: 'Hard rule: no paid tools.' } }] } });
+  const brief = JSON.stringify({ type: 'assistant', timestamp: '2026-11-04T15:01:00.000Z', message: { content: [{ type: 'tool_use', name: 'Agent', input: { description: 'research', prompt: 'Hard rule: no paid tools.' } }] } });
   const w = world(typed('find me some tools'), `${brief}\n`);
   const out = w.cli('trail', 'no paid tools').stdout;
   assert.match(out, /First said by +the main agent/);

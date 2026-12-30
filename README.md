@@ -7,7 +7,7 @@ Says Who keeps what you typed, word for word, and checks what agents write in yo
 ```
 $ says-who trail "no paid tools"
 
-First said by   the main agent, Jan 11, 2:03 PM
+First said by   the main agent, Nov 9, 2:03 PM
 By you          never
 Reached         3 agents
 Written into    ~/shop/CLAUDE.md
@@ -18,18 +18,20 @@ Written into    ~/shop/CLAUDE.md
 You need Node 18 or newer. Nothing else gets installed with it.
 
 ```
-npm install -g github:draconitic-labs/says-who
+npm install -g --allow-git=root github:draconitic-labs/says-who#v0.1.0
 says-who
 ```
 
-This reads the logs both programs already keep, changes nothing, and lists the lines in your `CLAUDE.md`, `AGENTS.md`, rules and memory notes that speak for you without your words:
+npm 12 only installs from GitHub with `--allow-git=root`. Older versions ignore it.
+
+`says-who` reads the logs both programs already keep, changes nothing, and lists the lines in your `CLAUDE.md`, `AGENTS.md`, rules and memory notes that speak for you without your words:
 
 ```
 ~/shop/CLAUDE.md
     7  No paid tools.  (under “The user's rules”)
     8  Never sign up for a service without asking.  (under “The user's rules”)
 
-2 lines speak for you without your words, in 1 file. Your record goes back to Jan 11, 2027.
+2 lines speak for you without your words, in 1 file. Your record goes back to Nov 9, 2026.
 ```
 
 To look up one thing:
@@ -46,7 +48,7 @@ To look up one thing:
 says-who on
 ```
 
-This adds hooks to `~/.claude/settings.json`, and to `~/.codex/hooks.json` if you use Codex, which asks you to approve them. Your old file stays beside the new one, ending in `.before-says-who`. `says-who on --project` covers only the folder you're in, for Claude Code. `says-who off` takes the hooks out.
+This adds hooks to `~/.claude/settings.json`, and to `~/.codex/hooks.json` if you use Codex, which asks you to approve them. Your old file stays beside the new one, ending in `.before-says-who`. `says-who on --project` covers only the folder you're in, for Claude Code. `says-who off` takes the hooks out; do that before you uninstall.
 
 From your next session:
 
