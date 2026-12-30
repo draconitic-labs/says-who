@@ -1,0 +1,34 @@
+{
+  "name": "says-who",
+  "version": "0.1.0",
+  "description": "Keeps what you typed to your coding agents word for word, and stops them from widening it.",
+  "type": "module",
+  "bin": {
+    "says-who": "cli.js"
+  },
+  "files": [
+    "cli.js",
+    "hook.js",
+    "lib"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "claude-md",
+    "agents-md",
+    "memory",
+    "coding-agents"
+  ],
+  "homepage": "https://draconitic.com/says-who/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/draconitic-labs/says-who.git"
+  },
+  "license": "MIT"
+}
