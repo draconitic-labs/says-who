@@ -88,10 +88,10 @@ const run = {
   over() { const r = end(args[0]); console.log(r ? `Over: “${r.words}”` : 'No such line.'); },
 
   async on() {
-    const project = flag('--project');
+    const project = flag('--project'), list = places(project), codex = list.length > 1;
     say(await typedEver(tick));
     wipe();
-    for (const [file, events] of places(project)) {
+    for (const [file, events] of list) {
       const conf = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}, others = without(conf.hooks);
       // The first time, the old file stays beside the new one.
       if (existsSync(file) && same(others, conf.hooks)) copyFileSync(file, `${file}.before-says-who`);
@@ -100,7 +100,7 @@ const run = {
       save(file, conf);
       console.log(`On in ${short(file)}`);
     }
-    console.log(`${said().filter((r) => !r.pasted).length} messages of yours are in ${short(dir())}, on this computer only.\nIt starts with your next session.`);
+    console.log(`${said().filter((r) => !r.pasted).length} messages of yours are in ${short(dir())}, on this computer only.\nOpen Claude Code sessions pick this up by themselves.${codex ? ' Codex asks you to approve it.' : ''}`);
   },
   off() {
     for (const [file] of places(flag('--project'))) {

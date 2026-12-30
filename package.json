@@ -1,6 +1,6 @@
 {
   "name": "says-who",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Keeps what you typed to your coding agents word for word, and stops them from widening it.",
   "type": "module",
   "bin": {

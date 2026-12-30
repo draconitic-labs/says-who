@@ -18,7 +18,7 @@ Written into    ~/shop/CLAUDE.md
 You need Node 18 or newer. Nothing else gets installed with it.
 
 ```
-npm install -g --allow-git=root github:draconitic-labs/says-who#v0.1.0
+npm install -g --allow-git=root github:draconitic-labs/says-who#v0.1.1
 says-who
 ```
 
@@ -50,7 +50,7 @@ says-who on
 
 This adds hooks to `~/.claude/settings.json`, and to `~/.codex/hooks.json` if you use Codex, which asks you to approve them. Your old file stays beside the new one, ending in `.before-says-who`. `says-who on --project` covers only the folder you're in, for Claude Code. `says-who off` takes the hooks out; do that before you uninstall.
 
-From your next session:
+Sessions you have open in Claude Code pick it up by themselves. From then on:
 
 - **Rules and memory.** An agent can't write "the user wants…" into a rule, memory or brief file unless it quotes what you typed. It gets your nearest words back, so it can quote those or call the rule its own.
 - **Briefs.** When an agent briefs another one in your name without your words, the brief arrives with a note naming those lines. The rest of it is untouched.
